@@ -8,7 +8,10 @@ Only uses the first 1000 words of the text, for now.
 TODO: apply the logic in '06_...' to compare summary-of-summaries method. Or just use a newer model that can handle more tokens.
 """
 
-import argparse, copy, json, logging, pprint
+import argparse
+import logging
+import os
+import pprint
 from urllib.parse import urlparse
 
 ## imported packages ------------------------------------------------
@@ -27,13 +30,13 @@ log = logging.getLogger( '__name__' )
 
 
 ## manager function -------------------------------------------------
-def summarize_text( url: str ) -> str:
+def summarize_text( url: str, model_path: str ) -> str:
     """ Manages summarization.
         Called by dundermain. """
     ## validate input -----------------------------------------------
     text_to_summarize: str = validate_input( url )
     ## load model ---------------------------------------------------
-    LLM = load_model()
+    LLM = load_model( model_path )
     ## get the first 1000 words -------------------------------------
     word_count = len( text_to_summarize.split() )
     log.debug( f'word_count, ``{word_count}``' )
@@ -75,7 +78,7 @@ def validate_input( url: str ) -> str:
     byte_response = r.content
     try:
         text_response = byte_response.decode( 'utf-8' )
-    except Exception as e:
+    except Exception:
         raise Exception( 'url did not return utf-8' )
     if not text_response:
         raise Exception( 'url did not return any text' )
@@ -83,14 +86,24 @@ def validate_input( url: str ) -> str:
     return text_response
 
 
-def load_model() -> Llama:
+def load_model( model_path: str ) -> Llama:
     """ Loads model.
         Called by summarize_text() """
     log.debug( 'loading model' )
-    LLM = Llama( 
-        model_path='../models/ggml-vicuna-13b-4bit-rev1.bin',
-        n_ctx=2000 )  # meximum number of tokens
-    assert type(LLM) == Llama, type(LLM)
+    # Resolve model path relative to this script if not absolute
+    resolved_path = model_path
+    if not os.path.isabs(resolved_path):
+        base_dir = os.path.dirname(__file__)
+        resolved_path = os.path.normpath(os.path.join(base_dir, resolved_path))
+    if not os.path.exists(resolved_path):
+        raise ValueError(
+            f"Model path does not exist: {resolved_path}. "
+            "Provide --model-path /path/to/model.gguf (or .bin) or set LLM_MODEL_PATH."
+        )
+    LLM = Llama(
+        model_path=resolved_path,
+        n_ctx=2000 )  # maximum number of tokens
+    assert isinstance(LLM, Llama), type(LLM)
     log.debug( 'model loaded' )
     return LLM
 
@@ -137,10 +150,14 @@ if __name__ == '__main__':
     ## set up argparser ---------------------------------------------
     parser = argparse.ArgumentParser( description='provide url to text-to-summarize' )
     parser.add_argument('--url', type=str, help='url to extracted-text datastream' )
+    parser.add_argument('--model-path', type=str, required=False, help='path to local llama.cpp model file (.bin or .gguf)')
     args = parser.parse_args()
     log.debug( f'args: {args}' )
     ## get text -----------------------------------------------------
     url = args.url
+    ## determine model path -----------------------------------------
+    model_path = args.model_path or os.environ.get('LLM_MODEL_PATH') or '../models/ggml-vicuna-13b-4bit-rev1.bin'
     ## get to work ---------------------------------------------------
-    summarize_text ( url )
+    summary_output = summarize_text ( url, model_path )
+    print(summary_output)
     log.debug( 'done' )

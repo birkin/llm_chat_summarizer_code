@@ -96,8 +96,8 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "llama-cpp-python", specifier = "==0.1.39" },
-    { name = "nltk", specifier = "==3.8.1" },
-    { name = "requests", specifier = "==2.31.0" },
+    { name = "nltk", specifier = "~=3.8.0" },
+    { name = "requests", specifier = "~=2.31.0" },
 ]
 
 [[package]]
