@@ -1,0 +1,16 @@
+[project]
+name = "llm-chat-summarizer"
+version = "0.0.0"
+description = "Old summarizer experiment using chat-based llm."
+readme = "https://github.com/birkin/llm_chat_summarizer_code/blob/main/README.md"
+requires-python = ">=3.8,<3.9"
+
+## will temporarily pin to specific versions during transition to pyproject.toml
+dependencies = [
+    "llama-cpp-python==0.1.39",
+    "nltk==3.8.1",
+    "requests==2.31.0",
+]
+
+[dependency-groups]
+## none
